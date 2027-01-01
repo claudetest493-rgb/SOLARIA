@@ -138,6 +138,23 @@ int main() {
             DrawCylinder({x,7.0f,z},0.8f,0.08f,8.0f,8,Color{119,151,111,255});
         }
         for(const auto&t:trees) drawTree(t);
+        // Small meadow details make the forest floor feel less empty.
+        for(int i=0;i<54;++i) {
+            float x=fmodf(i*13.71f,112.0f)-56.0f;
+            float z=fmodf(i*23.17f,112.0f)-56.0f;
+            float y=groundHeight(x,z);
+            if(i%3==0) {
+                DrawCylinder({x,y+0.16f,z},0.10f,0.08f,0.32f,7,Color{239,220,177,255});
+                DrawSphere({x,y+0.34f,z},0.22f,Color{244,111,129,255});
+                DrawSphere({x+0.12f,y+0.39f,z},0.10f,Color{255,221,158,255});
+            } else {
+                DrawSphere({x,y+0.10f,z},0.18f,Color{119,128,119,255});
+                DrawSphere({x+0.12f,y+0.12f,z-0.08f},0.12f,Color{145,151,135,255});
+            }
+        }
+        // A clear little pond near the starting meadow.
+        DrawCylinder({-4.0f,groundHeight(-4.0f,10.0f)-0.12f,10.0f},5.0f,5.0f,0.10f,32,Color{72,171,207,220});
+        DrawCylinderWires({-4.0f,groundHeight(-4.0f,10.0f)-0.05f,10.0f},5.0f,5.0f,0.10f,32,Color{177,233,240,255});
         for(const auto&c:crystals) if(!c.taken) {
             DrawCube({c.p.x,c.p.y,c.p.z},0.62f,1.05f,0.62f,Color{95,229,255,255});
             DrawCubeWires({c.p.x,c.p.y,c.p.z},0.72f,1.15f,0.72f,Color{221,252,255,255});
