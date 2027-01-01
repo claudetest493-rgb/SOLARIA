@@ -34,6 +34,7 @@ int main() {
     int collected=0, wispsFreed=0;
     bool ending=false,paused=false;
     std::vector<int> previousTouchIds;
+    std::vector<Vector2> previousTouchPositions;
     std::vector<Tree> trees;
     for(int z=-9;z<=9;++z) for(int x=-9;x<=9;++x) {
         if(x*x+z*z<10 || ((x*17+z*31)%3!=0)) continue;
@@ -84,13 +85,15 @@ int main() {
         // Android virtual joystick and edge-triggered magic button.
         bool touchMagicPressed=false;
         std::vector<int> currentTouchIds;
+        std::vector<Vector2> currentTouchPositions;
         for(int touch=0; touch<GetTouchPointCount(); ++touch) {
             Vector2 finger=GetTouchPosition(touch);
             int touchId=GetTouchPointId(touch);
             currentTouchIds.push_back(touchId);
+            currentTouchPositions.push_back(finger);
             bool newTouch=std::find(previousTouchIds.begin(),previousTouchIds.end(),touchId)==previousTouchIds.end();
             if(newTouch && finger.x>GetScreenWidth()*0.70f && finger.y>GetScreenHeight()*0.60f) touchMagicPressed=true;
-            if(finger.x>GetScreenWidth()*0.50f && finger.y<GetScreenHeight()*0.68f) cameraAngle-=GetTouchDelta(touch).x*0.006f;
+            if(!newTouch && touch<(int)previousTouchPositions.size() && finger.x>GetScreenWidth()*0.50f && finger.y<GetScreenHeight()*0.68f) cameraAngle-=(finger.x-previousTouchPositions[touch].x)*0.006f;
             if(finger.x<GetScreenWidth()*0.48f && finger.y>GetScreenHeight()*0.42f) {
                 Vector2 stick={GetScreenWidth()*0.16f,GetScreenHeight()*0.78f};
                 Vector2 delta=Vector2Subtract(finger,stick);
@@ -103,6 +106,7 @@ int main() {
             }
         }
         previousTouchIds=currentTouchIds;
+        previousTouchPositions=currentTouchPositions;
         if(IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) cameraAngle-=GetMouseDelta().x*0.004f;
         cameraDistance=Clamp(cameraDistance-GetMouseWheelMove()*0.7f,5.0f,13.0f);
         bool isMoving=Vector3Length(move)>0.01f;
