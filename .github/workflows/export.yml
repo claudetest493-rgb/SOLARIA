@@ -39,12 +39,12 @@ jobs:
           & "godot\Godot_v4.3-stable_win64.exe" --headless --path . --editor --quit
           & "godot\Godot_v4.3-stable_win64.exe" --headless --path . --export-release "Windows Desktop" build/SOLARIA.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path "build\SOLARIA.exe")) { throw "Windows export did not produce SOLARIA.exe" }
-          Get-ChildItem -Force -Recurse build | Format-Table FullName,Length
+          if (!(Test-Path "build\SOLARIA.exe" -PathType Leaf)) { throw "Windows export did not produce a regular SOLARIA.exe file" }
+          Get-ChildItem -Path . -Filter *.exe -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "FOUND EXE: $($_.FullName) ($($_.Length) bytes)" }
       - uses: actions/upload-artifact@v4
         with:
           name: SOLARIA-Windows-x86_64
-          path: build/**
+          path: "**/*.exe"
           if-no-files-found: error
           retention-days: 14
 
