@@ -2,21 +2,60 @@
 #include <GLES3/gl3.h>
 #include <algorithm>
 #include <cmath>
+#include <vector>
 #include "game_world.hpp"
 
 namespace {
 solaria::GameWorld world;
 GLuint program=0, vao=0, vbo=0;
-GLint colorLoc=-1;
-const char* vs="#version 300 es\nlayout(location=0) in vec3 p; uniform float uTime; void main(){ vec3 q=p; q.y += 0.025*sin(uTime+p.x*2.0); gl_Position=vec4(q,1.0); }";
+GLint colorLoc=-1, offsetLoc=-1, timeLoc=-1;
+float elapsed=0.0f;
+const char* vs="#version 300 es\nlayout(location=0) in vec3 p; uniform float uTime; uniform vec2 uOffset; void main(){ vec3 q=p; q.x += uOffset.x; q.y += 0.018*sin(uTime+p.x*3.0); q.y += uOffset.y; gl_Position=vec4(q,1.0); }";
 const char* fs="#version 300 es\nprecision mediump float; uniform vec4 uColor; out vec4 frag; void main(){ frag=uColor; }";
-GLuint shader(GLenum type,const char* src){ GLuint s=glCreateShader(type); glShaderSource(s,1,&src,nullptr); glCompileShader(s); return s; }
-float elapsed=0;
+GLuint makeShader(GLenum type,const char* source){ GLuint s=glCreateShader(type); glShaderSource(s,1,&source,nullptr); glCompileShader(s); return s; }
+void draw(const std::vector<float>& vertices, GLenum mode, float r,float g,float b,float a=1.0f){
+ glBindBuffer(GL_ARRAY_BUFFER,vbo); glBufferData(GL_ARRAY_BUFFER,vertices.size()*sizeof(float),vertices.data(),GL_DYNAMIC_DRAW);
+ glUniform4f(colorLoc,r,g,b,a); glDrawArrays(mode,0,(GLsizei)(vertices.size()/3));
+}
+std::vector<float> tri(float ax,float ay,float bx,float by,float cx,float cy){
+ return {ax,ay,0,bx,by,0,cx,cy,0};
+}
 }
 extern "C" JNIEXPORT void JNICALL Java_com_solaria_game_MainActivity_nativeInit(JNIEnv*,jobject){
- GLuint v=shader(GL_VERTEX_SHADER,vs), f=shader(GL_FRAGMENT_SHADER,fs); program=glCreateProgram(); glAttachShader(program,v); glAttachShader(program,f); glLinkProgram(program); glDeleteShader(v); glDeleteShader(f);
- const GLfloat verts[]={-1,-.2f,0, 1,-.2f,0, 1,-1,0, -1,-.2f,0, 1,-1,0, -1,-1,0, -1,-.2f,0, -.4f,.55f,0, .25f,-.2f,0, .25f,-.2f,0, .8f,.45f,0, 1,-.2f,0};
- glGenVertexArrays(1,&vao); glGenBuffers(1,&vbo); glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER,vbo); glBufferData(GL_ARRAY_BUFFER,sizeof(verts),verts,GL_STATIC_DRAW); glEnableVertexAttribArray(0); glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,3*sizeof(float),nullptr); colorLoc=glGetUniformLocation(program,"uColor"); glEnable(GL_DEPTH_TEST);
+ GLuint v=makeShader(GL_VERTEX_SHADER,vs), f=makeShader(GL_FRAGMENT_SHADER,fs);
+ program=glCreateProgram(); glAttachShader(program,v); glAttachShader(program,f); glLinkProgram(program); glDeleteShader(v); glDeleteShader(f);
+ glGenVertexArrays(1,&vao); glGenBuffers(1,&vbo); glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER,vbo);
+ glEnableVertexAttribArray(0); glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,3*sizeof(float),nullptr);
+ colorLoc=glGetUniformLocation(program,"uColor"); offsetLoc=glGetUniformLocation(program,"uOffset"); timeLoc=glGetUniformLocation(program,"uTime");
+ glDisable(GL_DEPTH_TEST); glClearColor(.42f,.72f,.91f,1.0f);
 }
 extern "C" JNIEXPORT void JNICALL Java_com_solaria_game_MainActivity_nativeResize(JNIEnv*,jobject,jint w,jint h){ glViewport(0,0,w,h); }
-extern "C" JNIEXPORT void JNICALL Java_com_solaria_game_MainActivity_nativeFrame(JNIEnv*,jobject,jfloat dt){ elapsed+=dt; world.update(dt); glClearColor(.38f,.68f,.88f,1); glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT); glUseProgram(program); glUniform1f(glGetUniformLocation(program,"uTime"),elapsed); glBindVertexArray(vao); glUniform4f(colorLoc,.18f,.48f,.24f,1); glDrawArrays(GL_TRIANGLES,0,6); glUniform4f(colorLoc,.28f,.58f,.3f,1); glDrawArrays(GL_TRIANGLES,6,6); }
+extern "C" JNIEXPORT void JNICALL Java_com_solaria_game_MainActivity_nativeMove(JNIEnv*,jobject,jfloat forward,jfloat right,jfloat dt){
+ world.movePlayer(forward,right,std::max(0.0f,dt));
+}
+extern "C" JNIEXPORT void JNICALL Java_com_solaria_game_MainActivity_nativeFrame(JNIEnv*,jobject,jfloat dt){
+ elapsed+=dt; world.update(dt);
+ glClear(GL_COLOR_BUFFER_BIT); glUseProgram(program); glBindVertexArray(vao);
+ const auto& p=world.player().position;
+ glUniform2f(offsetLoc,std::clamp(-p.x*.045f,-.48f,.48f),std::clamp(-p.z*.035f,-.30f,.30f));
+ glUniform1f(timeLoc,elapsed);
+ draw({-1,-.22f,0, 1,-.22f,0, 1,-1,0, -1,-.22f,0, 1,-1,0, -1,-1,0},GL_TRIANGLES,.20f,.55f,.28f);
+ draw(tri(-1,-.22f,-.45f,.62f,.18f,-.22f),GL_TRIANGLES,.32f,.68f,.36f);
+ draw(tri(-.05f,-.22f,.55f,.72f,1,-.22f),GL_TRIANGLES,.27f,.61f,.32f);
+ // winding trunks
+ draw({-.78f,-.22f,0,-.70f,-.22f,0,-.70f,.10f,0,-.78f,-.22f,0,-.70f,.10f,0,-.78f,.10f,0},GL_TRIANGLES,.38f,.22f,.12f);
+ draw(tri(-.96f,.05f,-.74f,.48f,-.52f,.05f),GL_TRIANGLES,.08f,.39f,.20f);
+ draw({.66f,-.22f,0,.75f,-.22f,0,.75f,.13f,0,.66f,-.22f,0,.75f,.13f,0,.66f,.13f,0},GL_TRIANGLES,.38f,.22f,.12f);
+ draw(tri(.48f,.10f,.71f,.55f,.94f,.10f),GL_TRIANGLES,.07f,.36f,.18f);
+ // floating collectible crystals
+ for(int i=0;i<4;i++){
+   float x=-.66f+i*.43f; float bob=.035f*std::sin(elapsed*2.0f+i);
+   const auto& c=world.crystals()[i];
+   if(c.collected) continue;
+   float y=.02f+bob;
+   draw({x,y+.13f,0,x+.085f,y,0,x,y-.13f,0,x,y+.13f,0,x,y-.13f,0,x-.085f,y,0},GL_TRIANGLES,.20f,.88f,1.0f);
+ }
+ // player avatar, centered in the world view
+ draw({-.055f,-.20f,0,.055f,-.20f,0,.045f,-.02f,0,-.055f,-.20f,0,.045f,-.02f,0,-.045f,-.02f,0},GL_TRIANGLES,.18f,.25f,.72f);
+ draw(tri(-.045f,-.015f,.045f,-.015f,0,.10f),GL_TRIANGLES,1.0f,.76f,.52f);
+}
