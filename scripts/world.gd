@@ -31,6 +31,7 @@ var collected_positions: Array = []
 var freed_positions: Array = []
 var mobile_controls := false
 var sprint_held := false
+var jump_requested := false
 var gate_portal: MeshInstance3D
 var gate_area: Area3D
 var victory_label: Label
@@ -477,6 +478,14 @@ func _add_mobile_controls() -> void:
 	pulse.pressed.connect(_magic_pulse)
 	hud.add_child(pulse)
 
+	var jump := Button.new()
+	jump.text = "قفز"
+	jump.position = Vector2(get_viewport().get_visible_rect().size.x - 270, get_viewport().get_visible_rect().size.y - 104)
+	jump.size = Vector2(105, 66)
+	jump.add_theme_font_size_override("font_size", 19)
+	jump.pressed.connect(func(): jump_requested = true)
+	hud.add_child(jump)
+
 	var sprint := Button.new()
 	sprint.text = "جري"
 	sprint.position = Vector2(get_viewport().get_visible_rect().size.x - 145, get_viewport().get_visible_rect().size.y - 184)
@@ -547,6 +556,9 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y -= 22.0 * delta
 	else:
 		player.velocity.y = 0.0
+	if player.is_on_floor() and (jump_requested or Input.is_key_just_pressed(KEY_SPACE)):
+		player.velocity.y = 8.2
+	jump_requested = false
 	player.move_and_slide()
 
 	if direction.length() > 0.08:
