@@ -29,7 +29,7 @@ int main() {
     camera.fovy=55; camera.projection=CAMERA_PERSPECTIVE;
 
     Vector3 player={0,groundHeight(0,0)+0.9f,0};
-    float yaw=0,worldClock=0,attackFlash=0,questToast=0;
+    float yaw=0,worldClock=0,attackFlash=0,questToast=0,walkPhase=0;
     int collected=0, wispsFreed=0;
     std::vector<int> previousTouchIds;
     std::vector<Tree> trees;
@@ -79,7 +79,9 @@ int main() {
             }
         }
         previousTouchIds=currentTouchIds;
-        if(Vector3Length(move)>0.01f) {
+        bool isMoving=Vector3Length(move)>0.01f;
+        if(isMoving) walkPhase+=dt*10.5f;
+        if(isMoving) {
             move=Vector3Normalize(move);
             player.x+=move.x*5.2f*dt; player.z+=move.z*5.2f*dt;
             yaw=atan2f(move.x,move.z);
@@ -147,12 +149,19 @@ int main() {
             DrawSphere({w.p.x,w.p.y+0.15f,w.p.z+0.45f},0.055f,Color{45,52,83,255});
             DrawSphereWires(w.p,0.62f,8,8,Fade(Color{226,204,255,255},0.65f));
         }
-        // Little hero and a brief magical swing arc.
-        DrawCylinder({player.x,player.y-0.48f,player.z},0.40f,0.34f,0.95f,10,Color{244,126,61,255});
-        DrawSphere({player.x,player.y+0.28f,player.z},0.37f,Color{255,207,151,255});
-        DrawSphere({player.x-0.13f,player.y+0.36f,player.z+0.28f},0.07f,Color{40,54,73,255});
-        DrawSphere({player.x+0.13f,player.y+0.36f,player.z+0.28f},0.07f,Color{40,54,73,255});
-        DrawCube({player.x,player.y+0.82f,player.z},0.20f,0.16f,0.18f,Color{255,221,104,255});
+        // Little hero with a soft idle bounce and swinging limbs.
+        float bob=isMoving ? fabsf(sinf(walkPhase))*0.10f : sinf((float)GetTime()*2.0f)*0.025f;
+        float heroY=player.y+bob;
+        DrawCylinder({player.x,heroY-0.48f,player.z},0.40f,0.34f,0.95f,10,Color{244,126,61,255});
+        DrawSphere({player.x,heroY+0.28f,player.z},0.37f,Color{255,207,151,255});
+        DrawSphere({player.x-0.13f,heroY+0.36f,player.z+0.28f},0.07f,Color{40,54,73,255});
+        DrawSphere({player.x+0.13f,heroY+0.36f,player.z+0.28f},0.07f,Color{40,54,73,255});
+        DrawCube({player.x,heroY+0.82f,player.z},0.20f,0.16f,0.18f,Color{255,221,104,255});
+        float armSwing=isMoving ? sinf(walkPhase)*0.22f : 0.0f;
+        DrawCylinderEx({player.x-0.30f,heroY+0.02f,player.z},{player.x-0.48f,heroY-0.34f+armSwing,player.z+0.05f},0.12f,0.08f,8,Color{255,207,151,255});
+        DrawCylinderEx({player.x+0.30f,heroY+0.02f,player.z},{player.x+0.48f,heroY-0.34f-armSwing,player.z+0.05f},0.12f,0.08f,8,Color{255,207,151,255});
+        DrawCylinderEx({player.x-0.16f,heroY-0.72f,player.z},{player.x-0.16f,heroY-0.98f+fabsf(armSwing),player.z},0.15f,0.12f,8,Color{67,87,129,255});
+        DrawCylinderEx({player.x+0.16f,heroY-0.72f,player.z},{player.x+0.16f,heroY-0.98f+fabsf(armSwing),player.z},0.15f,0.12f,8,Color{67,87,129,255});
         if(attackFlash>0) {
             Vector3 arc={player.x+sinf(yaw)*1.25f,player.y+0.35f,player.z+cosf(yaw)*1.25f};
             DrawSphereWires(arc,1.15f,12,12,Fade(Color{255,238,135,255},attackFlash));
