@@ -30,4 +30,4 @@ CMake downloads raylib 5.5 during configuration. Raylib is a lightweight graphic
 - Walk close to crystals to collect them; approach wisps and use the pulse to free them.
 
 ## Current development status
-The Windows CMake build has succeeded in GitHub Actions. The game is still an early playable prototype, not a finished commercial-scale open world. Android APK packaging still needs a dedicated Android toolchain workflow and device testing. Touch joystick input and on-screen control hints are now included in the shared game code; character animation, sound design, quests, save data, and additional regions remain in development.
+The Windows CMake build has succeeded in GitHub Actions. The game is still an early playable prototype, not a finished commercial-scale open world. Android APK packaging still needs a dedicated Android toolchain workflow and device testing. Touch joystick input, a lower-right magic button, and right-side swipe camera control are included in the shared game code; character animation, sound design, quests, save data, and additional regions remain in development.
