@@ -3,6 +3,7 @@
 #include <cmath>
 #include <vector>
 #include <algorithm>
+#include <cstdio>
 
 struct Tree { Vector3 p; float s; };
 struct Crystal { Vector3 p; bool taken=false; };
@@ -34,9 +35,9 @@ int main() {
     bool ending=false;
     std::vector<int> previousTouchIds;
     std::vector<Tree> trees;
-    for(int z=-10;z<=10;++z) for(int x=-11;x<=11;++x) {
-        if(x*x+z*z<15 || ((x*17+z*31)%4!=0)) continue;
-        float px=x*3.0f,pz=z*3.0f;
+    for(int z=-9;z<=9;++z) for(int x=-9;x<=9;++x) {
+        if(x*x+z*z<10 || ((x*17+z*31)%3!=0)) continue;
+        float px=x*4.5f,pz=z*4.5f;
         trees.push_back({groundPoint(px,pz),0.78f+float((x*x+z*z)%5)*0.09f});
     }
     std::vector<Crystal> crystals={
@@ -47,6 +48,26 @@ int main() {
         {groundPoint(-10,-6,0.85f),2.0f,true},
         {groundPoint(14,-12,0.85f),4.0f,true},
         {groundPoint(-16,12,0.85f),1.0f,true}
+    };
+    int crystalMask=0,wispMask=0;
+    if(FileExists("solaria_save.txt")) {
+        char *saved=LoadFileText("solaria_save.txt");
+        if(saved) { std::sscanf(saved,"%d %d",&crystalMask,&wispMask); UnloadFileText(saved); }
+    }
+    for(size_t i=0;i<crystals.size();++i) {
+        crystals[i].taken=(crystalMask&(1<<i))!=0;
+        if(crystals[i].taken) ++collected;
+    }
+    for(size_t i=0;i<wisps.size();++i) {
+        wisps[i].awake=(wispMask&(1<<i))==0;
+        if(!wisps[i].awake) ++wispsFreed;
+    }
+    auto saveProgress=[&]() {
+        int cm=0,wm=0;
+        for(size_t i=0;i<crystals.size();++i) if(crystals[i].taken) cm|=(1<<i);
+        for(size_t i=0;i<wisps.size();++i) if(!wisps[i].awake) wm|=(1<<i);
+        char data[64]; std::snprintf(data,sizeof(data),"%d %d",cm,wm);
+        SaveFileText("solaria_save.txt",data);
     };
 
     while(!WindowShouldClose()) {
@@ -84,7 +105,9 @@ int main() {
         if(isMoving) walkPhase+=dt*10.5f;
         if(isMoving) {
             move=Vector3Normalize(move);
-            player.x+=move.x*5.2f*dt; player.z+=move.z*5.2f*dt;
+            float speed=IsKeyDown(KEY_LEFT_SHIFT)?8.0f:5.2f;
+            player.x=Clamp(player.x+move.x*speed*dt,-72.0f,72.0f);
+            player.z=Clamp(player.z+move.z*speed*dt,-72.0f,72.0f);
             yaw=atan2f(move.x,move.z);
         }
         player.y=groundHeight(player.x,player.z)+0.9f;
@@ -94,13 +117,13 @@ int main() {
         if(IsKeyPressed(KEY_SPACE)||IsMouseButtonPressed(MOUSE_BUTTON_LEFT)||touchMagicPressed) {
             attackFlash=1.0f;
             for(auto &w:wisps) if(w.awake && Vector3Distance(player,w.p)<3.2f) {
-                w.awake=false; ++wispsFreed; questToast=2.2f;
+                w.awake=false; ++wispsFreed; questToast=2.2f; saveProgress();
             }
         }
         for(auto &c:crystals) {
             c.p.y=groundHeight(c.p.x,c.p.z)+0.95f;
             if(!c.taken && Vector3Distance(player,c.p)<1.5f) {
-                c.taken=true; ++collected; questToast=1.8f;
+                c.taken=true; ++collected; questToast=1.8f; saveProgress();
             }
         }
         for(auto &w:wisps) {
@@ -206,7 +229,7 @@ int main() {
             DrawText("A LITTLE MORE COLOR RETURNS!",GetScreenWidth()/2-165,36,18,Color{255,231,151,255});
         }
         DrawRectangle(16,GetScreenHeight()-58,GetScreenWidth()-32,42,Fade(Color{20,38,55,255},0.82f));
-        DrawText("WASD / ARROWS: MOVE     SPACE / CLICK: MAGIC PULSE     FIND CRYSTALS & FREE THE WISPS",28,GetScreenHeight()-45,15,RAYWHITE);
+        DrawText("WASD: MOVE  SHIFT: RUN  SPACE / CLICK: MAGIC  |  PROGRESS SAVES AUTOMATICALLY",28,GetScreenHeight()-45,15,RAYWHITE);
         // Touch hints are also useful when the same build runs on Android.
         DrawCircle(GetScreenWidth()*0.16f,GetScreenHeight()*0.78f,58,Fade(Color{31,55,79,255},0.42f));
         DrawCircleLines((int)(GetScreenWidth()*0.16f),(int)(GetScreenHeight()*0.78f),58,Fade(RAYWHITE,0.55f));
