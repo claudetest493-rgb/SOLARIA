@@ -1,7 +1,0 @@
-build/
-out/
-cmake-build-*/
-.vs/
-.idea/
-*.user
-*.suo
