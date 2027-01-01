@@ -50,7 +50,8 @@ static LRESULT CALLBACK WindowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         if(wp=='A'||wp==VK_LEFT)world.movePlayer(0,-1,.12f);
         if(wp=='D'||wp==VK_RIGHT)world.movePlayer(0,1,.12f);
         InvalidateRect(hwnd,nullptr,FALSE);return 0;
-    case WM_TIMER: world.update(0.016f); InvalidateRect(hwnd,nullptr,FALSE); return 0;\n    case WM_DESTROY: KillTimer(hwnd,1); PostQuitMessage(0); return 0;
+    case WM_TIMER: world.update(0.016f); InvalidateRect(hwnd,nullptr,FALSE); return 0;
+    case WM_DESTROY: KillTimer(hwnd,1); PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
