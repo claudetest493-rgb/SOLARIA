@@ -30,7 +30,7 @@ int main() {
     camera.fovy=55; camera.projection=CAMERA_PERSPECTIVE;
 
     Vector3 player={0,groundHeight(0,0)+0.9f,0};
-    float yaw=0,worldClock=0,attackFlash=0,questToast=0,walkPhase=0;
+    float yaw=0,cameraAngle=0,cameraDistance=8.2f,worldClock=0,attackFlash=0,questToast=0,walkPhase=0;
     int collected=0, wispsFreed=0;
     bool ending=false;
     std::vector<int> previousTouchIds;
@@ -89,6 +89,7 @@ int main() {
             currentTouchIds.push_back(touchId);
             bool newTouch=std::find(previousTouchIds.begin(),previousTouchIds.end(),touchId)==previousTouchIds.end();
             if(newTouch && finger.x>GetScreenWidth()*0.70f && finger.y>GetScreenHeight()*0.60f) touchMagicPressed=true;
+            if(finger.x>GetScreenWidth()*0.50f && finger.y<GetScreenHeight()*0.68f) cameraAngle-=GetTouchDelta(touch).x*0.006f;
             if(finger.x<GetScreenWidth()*0.48f && finger.y>GetScreenHeight()*0.42f) {
                 Vector2 stick={GetScreenWidth()*0.16f,GetScreenHeight()*0.78f};
                 Vector2 delta=Vector2Subtract(finger,stick);
@@ -101,6 +102,8 @@ int main() {
             }
         }
         previousTouchIds=currentTouchIds;
+        if(IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) cameraAngle-=GetMouseDelta().x*0.004f;
+        cameraDistance=Clamp(cameraDistance-GetMouseWheelMove()*0.7f,5.0f,13.0f);
         bool isMoving=Vector3Length(move)>0.01f;
         if(isMoving) walkPhase+=dt*10.5f;
         if(isMoving) {
@@ -136,7 +139,7 @@ int main() {
         }
         Vector3 target={player.x,player.y+0.25f,player.z};
         camera.target=Vector3Lerp(camera.target,target,0.09f);
-        camera.position=Vector3Lerp(camera.position,{player.x-sinf(yaw)*8.2f,player.y+4.5f,player.z-cosf(yaw)*8.2f},0.07f);
+        camera.position=Vector3Lerp(camera.position,{player.x-sinf(cameraAngle)*cameraDistance,player.y+cameraDistance*0.55f,player.z-cosf(cameraAngle)*cameraDistance},0.07f);
 
         float daylight=0.58f+0.35f*sinf(worldClock);
         Color sky={ (unsigned char)(75+80*daylight),(unsigned char)(112+95*daylight),(unsigned char)(155+90*daylight),255 };
@@ -229,7 +232,7 @@ int main() {
             DrawText("A LITTLE MORE COLOR RETURNS!",GetScreenWidth()/2-165,36,18,Color{255,231,151,255});
         }
         DrawRectangle(16,GetScreenHeight()-58,GetScreenWidth()-32,42,Fade(Color{20,38,55,255},0.82f));
-        DrawText("WASD: MOVE  SHIFT: RUN  SPACE / CLICK: MAGIC  |  PROGRESS SAVES AUTOMATICALLY",28,GetScreenHeight()-45,15,RAYWHITE);
+        DrawText("WASD: MOVE  SHIFT: RUN  RIGHT-DRAG: LOOK  SPACE: MAGIC  |  AUTO-SAVE",28,GetScreenHeight()-45,15,RAYWHITE);
         // Touch hints are also useful when the same build runs on Android.
         DrawCircle(GetScreenWidth()*0.16f,GetScreenHeight()*0.78f,58,Fade(Color{31,55,79,255},0.42f));
         DrawCircleLines((int)(GetScreenWidth()*0.16f),(int)(GetScreenHeight()*0.78f),58,Fade(RAYWHITE,0.55f));
