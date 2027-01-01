@@ -31,6 +31,7 @@ int main() {
     Vector3 player={0,groundHeight(0,0)+0.9f,0};
     float yaw=0,worldClock=0,attackFlash=0,questToast=0,walkPhase=0;
     int collected=0, wispsFreed=0;
+    bool ending=false;
     std::vector<int> previousTouchIds;
     std::vector<Tree> trees;
     for(int z=-10;z<=10;++z) for(int x=-11;x<=11;++x) {
@@ -87,6 +88,9 @@ int main() {
             yaw=atan2f(move.x,move.z);
         }
         player.y=groundHeight(player.x,player.z)+0.9f;
+        // The old meadow gate only opens after every crystal and wisp is restored.
+        bool meadowRestored=(collected==(int)crystals.size() && wispsFreed==(int)wisps.size());
+        if(meadowRestored && Vector3Distance(player,{0,groundHeight(0,-20.0f)+0.8f,-20.0f})<2.6f) ending=true;
         if(IsKeyPressed(KEY_SPACE)||IsMouseButtonPressed(MOUSE_BUTTON_LEFT)||touchMagicPressed) {
             attackFlash=1.0f;
             for(auto &w:wisps) if(w.awake && Vector3Distance(player,w.p)<3.2f) {
@@ -137,6 +141,12 @@ int main() {
             DrawSphere({x,14.2f,z},3.0f,Color{76,171,111,255});
             DrawCylinder({x,7.0f,z},0.8f,0.08f,8.0f,8,Color{119,151,111,255});
         }
+        // Ancient gate: dormant until the meadow's lost colors return.
+        Vector3 gate={0,groundHeight(0,-20.0f)+1.15f,-20.0f};
+        DrawCylinderWires(gate,1.35f,1.35f,0.22f,24,Color{125,181,215,255});
+        DrawSphereWires(gate,1.55f,12,16,Color{133,207,244,210});
+        DrawSphere({gate.x,gate.y+0.15f,gate.z},0.38f,meadowRestored?Color{255,229,128,255}:Color{91,110,135,255});
+        if(meadowRestored) DrawSphereWires(gate,1.9f,12,16,Fade(Color{255,225,130,255},0.65f));
         for(const auto&t:trees) drawTree(t);
         // Small meadow details make the forest floor feel less empty.
         for(int i=0;i<54;++i) {
@@ -202,6 +212,15 @@ int main() {
         DrawCircle(GetScreenWidth()*0.86f,GetScreenHeight()*0.80f,43,Fade(Color{255,196,89,255},0.50f));
         DrawCircleLines((int)(GetScreenWidth()*0.86f),(int)(GetScreenHeight()*0.80f),43,Fade(WHITE,0.75f));
         DrawText("MAGIC",GetScreenWidth()*0.86f-27,GetScreenHeight()*0.80f-7,15,WHITE);
+        if(meadowRestored) {
+            DrawRectangle(GetScreenWidth()/2-210,GetScreenHeight()-112,420,38,Fade(Color{34,65,73,255},0.92f));
+            DrawText("THE ANCIENT GATE IS OPEN - RETURN TO THE GATE!",GetScreenWidth()/2-190,GetScreenHeight()-101,16,Color{255,232,154,255});
+        }
+        if(ending) {
+            DrawRectangle(0,0,GetScreenWidth(),GetScreenHeight(),Fade(Color{16,31,48,255},0.72f));
+            DrawText("THE MEADOW REMEMBERS",GetScreenWidth()/2-250,GetScreenHeight()/2-40,34,Color{255,226,139,255});
+            DrawText("YOU BROUGHT THE COLORS HOME",GetScreenWidth()/2-210,GetScreenHeight()/2+12,20,RAYWHITE);
+        }
         DrawText("DAYLIGHT",GetScreenWidth()-115,28,14,WHITE);
         EndDrawing();
     }
