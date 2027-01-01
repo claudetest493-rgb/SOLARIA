@@ -27,8 +27,8 @@ var crystal_nodes: Array[Node3D] = []
 var wisp_nodes: Array[Node3D] = []
 var sway_trees: Array[Node3D] = []
 var flower_nodes: Array[Node3D] = []
-var collected_positions: Array[Vector3] = []
-var freed_positions: Array[Vector3] = []
+var collected_positions: Array = []
+var freed_positions: Array = []
 var mobile_controls := false
 var sprint_held := false
 var gate_portal: MeshInstance3D
@@ -274,7 +274,7 @@ func _make_crystal(pos: Vector3, index: int) -> void:
 	area.body_entered.connect(_on_crystal_body_entered.bind(node, pos))
 	crystal_nodes.append(node)
 
-func _position_saved(pos: Vector3, positions: Array[Vector3]) -> bool:
+func _position_saved(pos: Vector3, positions: Array) -> bool:
 	for saved in positions:
 		if saved.distance_to(pos) < 0.15:
 			return true
