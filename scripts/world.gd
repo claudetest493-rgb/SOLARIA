@@ -42,6 +42,9 @@ var left_leg: MeshInstance3D
 var right_leg: MeshInstance3D
 var left_arm: MeshInstance3D
 var right_arm: MeshInstance3D
+var guide_npc: Node3D
+var guide_dialogue_step := 0
+var interaction_hint: Label
 
 func _ready() -> void:
 	mobile_controls = OS.has_feature("android") or OS.has_feature("ios")
@@ -181,6 +184,8 @@ func _build_world() -> void:
 
 	_make_path_to_gate()
 	_make_gate(Vector3(0, 0, -32))
+	_make_guide(Vector3(-5.5, 0, 5.0))
+	_make_camp_lanterns()
 
 func _add_world_border() -> void:
 	for i in range(4):
@@ -466,6 +471,16 @@ func _build_hud() -> void:
 	victory_label.visible = false
 	hud.add_child(victory_label)
 
+	interaction_hint = Label.new()
+	interaction_hint.anchor_left = 0.25
+	interaction_hint.anchor_right = 0.75
+	interaction_hint.anchor_top = 0.13
+	interaction_hint.anchor_bottom = 0.19
+	interaction_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	interaction_hint.add_theme_font_size_override("font_size", 18)
+	interaction_hint.add_theme_color_override("font_color", Color(1.0, 0.91, 0.58))
+	hud.add_child(interaction_hint)
+
 	if mobile_controls:
 		_add_mobile_controls()
 
@@ -486,6 +501,14 @@ func _add_mobile_controls() -> void:
 	jump.pressed.connect(func(): jump_requested = true)
 	hud.add_child(jump)
 
+	var interact := Button.new()
+	interact.text = "تحدث"
+	interact.position = Vector2(get_viewport().get_visible_rect().size.x - 270, get_viewport().get_visible_rect().size.y - 184)
+	interact.size = Vector2(105, 54)
+	interact.add_theme_font_size_override("font_size", 18)
+	interact.pressed.connect(_interact_with_guide)
+	hud.add_child(interact)
+
 	var sprint := Button.new()
 	sprint.text = "جري"
 	sprint.position = Vector2(get_viewport().get_visible_rect().size.x - 145, get_viewport().get_visible_rect().size.y - 184)
@@ -504,6 +527,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
 		_magic_pulse()
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F:
+		_interact_with_guide()
 
 	if event is InputEventScreenTouch:
 		var screen_width := get_viewport().get_visible_rect().size.x
@@ -599,6 +624,81 @@ func _physics_process(delta: float) -> void:
 		portal_mat.emission_energy_multiplier = 2.2 if unlocked else 0.35
 		gate_portal.rotation.y += delta * 0.25
 	_update_hud()
+	_update_interaction_hint()
+
+
+func _make_guide(pos: Vector3) -> void:
+	guide_npc = Node3D.new()
+	guide_npc.name = "LumaTheGuide"
+	guide_npc.position = pos
+	add_child(guide_npc)
+	var robe := CapsuleMesh.new()
+	robe.radius = 0.48
+	robe.height = 1.35
+	_mesh_node(robe, _mat(Color(0.24, 0.34, 0.62)), guide_npc, Vector3(0, 0.72, 0))
+	var face := SphereMesh.new()
+	face.radius = 0.34
+	face.height = 0.66
+	_mesh_node(face, _mat(Color(0.94, 0.70, 0.51)), guide_npc, Vector3(0, 1.62, 0))
+	var hood := SphereMesh.new()
+	hood.radius = 0.39
+	hood.height = 0.42
+	_mesh_node(hood, _mat(Color(0.16, 0.22, 0.42)), guide_npc, Vector3(0, 1.86, 0))
+	var staff := CylinderMesh.new()
+	staff.top_radius = 0.045
+	staff.bottom_radius = 0.07
+	staff.height = 1.65
+	_mesh_node(staff, _mat(Color(0.38, 0.22, 0.12)), guide_npc, Vector3(0.62, 0.8, 0))
+	var star := SphereMesh.new()
+	star.radius = 0.17
+	star.height = 0.34
+	var star_mat := _mat(Color(0.42, 0.91, 1.0), 0.15)
+	star_mat.emission_enabled = true
+	star_mat.emission = Color(0.16, 0.68, 1.0)
+	star_mat.emission_energy_multiplier = 2.4
+	_mesh_node(star, star_mat, guide_npc, Vector3(0.62, 1.72, 0))
+	var aura := OmniLight3D.new()
+	aura.light_color = Color(0.28, 0.66, 1.0)
+	aura.light_energy = 0.55
+	aura.omni_range = 4.5
+	guide_npc.add_child(aura)
+
+func _make_camp_lanterns() -> void:
+	var lantern_mat := _mat(Color(1.0, 0.68, 0.24), 0.2)
+	lantern_mat.emission_enabled = true
+	lantern_mat.emission = Color(1.0, 0.36, 0.08)
+	lantern_mat.emission_energy_multiplier = 1.3
+	for p in [Vector3(-3.0, 1.7, 10.0), Vector3(3.0, 1.7, 10.0)]:
+		var orb := SphereMesh.new()
+		orb.radius = 0.22
+		orb.height = 0.44
+		_mesh_node(orb, lantern_mat, self, p)
+		var light := OmniLight3D.new()
+		light.position = p
+		light.light_color = Color(1.0, 0.58, 0.22)
+		light.light_energy = 0.7
+		light.omni_range = 5.0
+		add_child(light)
+
+func _interact_with_guide() -> void:
+	if not is_instance_valid(guide_npc):
+		return
+	if player.global_position.distance_to(guide_npc.global_position) > 4.2:
+		_show_message("اقترب من لُمى لتتحدث معها.")
+		return
+	var lines := [
+		"أهلًا بك في سولاريا! أنا لُمى، حارسة مرج النور.",
+		"اجمع البلورات السماوية، واستخدم نبضتك لتحرير الأرواح العالقة.",
+		"البوابة القديمة شمال المرج. ستفتح حين تجمع 6 بلورات وتحرر 3 أرواح. بالتوفيق!"
+	]
+	_show_message(lines[guide_dialogue_step])
+	guide_dialogue_step = (guide_dialogue_step + 1) % lines.size()
+
+func _update_interaction_hint() -> void:
+	if not interaction_hint or not is_instance_valid(guide_npc):
+		return
+	var near_guide := player.global_position.distance_to(guide_npc.global_position) <= 4.2
+	interaction_hint.text = "اضغط F للتحدث مع لُمى" if near_guide and not mobile_controls else ("اقترب من لُمى للتحدث" if not near_guide else "اضغط «تحدث» للتفاعل")
 
 func _magic_pulse() -> void:
 	if pulse_cooldown > 0.0:
