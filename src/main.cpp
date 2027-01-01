@@ -31,6 +31,7 @@ int main() {
     Vector3 player={0,groundHeight(0,0)+0.9f,0};
     float yaw=0,worldClock=0,attackFlash=0,questToast=0;
     int collected=0, wispsFreed=0;
+    std::vector<int> previousTouchIds;
     std::vector<Tree> trees;
     for(int z=-10;z<=10;++z) for(int x=-11;x<=11;++x) {
         if(x*x+z*z<15 || ((x*17+z*31)%4!=0)) continue;
@@ -57,9 +58,15 @@ int main() {
         if(IsKeyDown(KEY_S)||IsKeyDown(KEY_DOWN)) move.z+=1;
         if(IsKeyDown(KEY_A)||IsKeyDown(KEY_LEFT)) move.x-=1;
         if(IsKeyDown(KEY_D)||IsKeyDown(KEY_RIGHT)) move.x+=1;
-        // Android virtual joystick: hold and drag in the lower-left area.
+        // Android virtual joystick and edge-triggered magic button.
+        bool touchMagicPressed=false;
+        std::vector<int> currentTouchIds;
         for(int touch=0; touch<GetTouchPointCount(); ++touch) {
             Vector2 finger=GetTouchPosition(touch);
+            int touchId=GetTouchPointId(touch);
+            currentTouchIds.push_back(touchId);
+            bool newTouch=std::find(previousTouchIds.begin(),previousTouchIds.end(),touchId)==previousTouchIds.end();
+            if(newTouch && finger.x>GetScreenWidth()*0.70f && finger.y>GetScreenHeight()*0.60f) touchMagicPressed=true;
             if(finger.x<GetScreenWidth()*0.48f && finger.y>GetScreenHeight()*0.42f) {
                 Vector2 stick={GetScreenWidth()*0.16f,GetScreenHeight()*0.78f};
                 Vector2 delta=Vector2Subtract(finger,stick);
@@ -71,13 +78,14 @@ int main() {
                 }
             }
         }
+        previousTouchIds=currentTouchIds;
         if(Vector3Length(move)>0.01f) {
             move=Vector3Normalize(move);
             player.x+=move.x*5.2f*dt; player.z+=move.z*5.2f*dt;
             yaw=atan2f(move.x,move.z);
         }
         player.y=groundHeight(player.x,player.z)+0.9f;
-        if(IsKeyPressed(KEY_SPACE)||IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        if(IsKeyPressed(KEY_SPACE)||IsMouseButtonPressed(MOUSE_BUTTON_LEFT)||touchMagicPressed) {
             attackFlash=1.0f;
             for(auto &w:wisps) if(w.awake && Vector3Distance(player,w.p)<3.2f) {
                 w.awake=false; ++wispsFreed; questToast=2.2f;
