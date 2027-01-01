@@ -6,6 +6,8 @@ A colorful third-person 3D cartoon adventure written in C++17.
 - Third-person follow camera and keyboard movement.
 - Large stylized meadow with rolling color variation, flowers, forest trees, distant hills and floating islands.
 - Daylight cycle, collectible glowing crystals, wandering magical wisps and a magic pulse to free them.
+- An ancient gate opens after all meadow crystals and wisps are restored, giving exploration a clear ending goal.
+- The hero has a gentle idle bounce and walking limb animation; the meadow includes a pond, mushrooms and scattered rocks.
 - Exploration HUD and a 60 FPS target.
 - Windows release build is automated with GitHub Actions.
 
