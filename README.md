@@ -1,12 +1,12 @@
 # SOLARIA — Godot 4
 
-A mobile-first, third-person 3D exploration prototype built with Godot 4 and GDScript.
+A mobile-first third-person 3D exploration prototype built with Godot 4 and GDScript.
 
-## Open the project on Android
+## Open on Android
 1. Install the official Godot Editor Android app: https://godotengine.org/download/android/
 2. Download this repository as a ZIP and extract it.
-3. In Godot Editor, import the folder containing `project.godot`.
-4. Run `scenes/main.tscn`.
+3. Import the folder containing `project.godot` in Godot Editor.
+4. Open and run `scenes/main.tscn`.
 
 ## Current gameplay
 - Third-person explorer with keyboard and touch movement.
@@ -17,5 +17,13 @@ A mobile-first, third-person 3D exploration prototype built with Godot 4 and GDS
 - Local progress save in `user://solaria_save.cfg`.
 - Stylized meadow, lake, forest, flower patches, rocks, gate, glow effects and animated character limbs.
 
-## Rendering
-Uses Godot 4 Compatibility renderer for broad mobile GPU support. This is a playable prototype foundation, not a finished commercial game. Real device testing and Android export signing are still required.
+## Export builds
+GitHub Actions workflow **SOLARIA Godot exports** attempts to produce:
+- Android arm64 APK
+- Windows x86_64 EXE
+
+Run it from the Actions tab with **Run workflow**, or push a project change to `main`.
+Artifacts are temporary build outputs and expire after 14 days. Android signing currently uses the debug export configuration; a Play Store release needs a private release keystore and signing setup.
+
+## Important
+This is a playable-prototype codebase, not a finished commercial game. Builds must pass CI and then be installed and tested on real devices before claiming device compatibility.
