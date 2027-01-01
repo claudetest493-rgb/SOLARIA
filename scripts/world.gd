@@ -10,6 +10,8 @@ var camera: Camera3D
 var hud: CanvasLayer
 var move_vector := Vector2.ZERO
 var look_touch := -1
+var move_touch := -1
+var move_origin := Vector2.ZERO
 var last_touch := Vector2.ZERO
 var yaw := 0.0
 var pitch := -0.22
@@ -284,12 +286,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
 		_magic_pulse()
 	if event is InputEventScreenTouch:
+		var screen_width := get_viewport().get_visible_rect().size.x
 		if event.pressed:
-			if event.position.x > get_viewport().get_visible_rect().size.x * 0.38:
+			if event.position.x < screen_width * 0.42 and move_touch == -1:
+				move_touch = event.index
+				move_origin = event.position
+				move_vector = Vector2.ZERO
+			elif event.position.x >= screen_width * 0.42 and look_touch == -1:
 				look_touch = event.index
 				last_touch = event.position
-		elif event.index == look_touch:
-			look_touch = -1
+		else:
+			if event.index == move_touch:
+				move_touch = -1
+				move_vector = Vector2.ZERO
+			if event.index == look_touch:
+				look_touch = -1
+	if event is InputEventScreenDrag and event.index == move_touch:
+		var drag := (event.position - move_origin) / 75.0
+		move_vector = Vector2(drag.x, -drag.y).limit_length(1.0)
 	if event is InputEventScreenDrag and event.index == look_touch:
 		var delta := event.position - last_touch
 		yaw -= delta.x * LOOK_SENSITIVITY
@@ -299,14 +313,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
 	var input_dir := Vector2(
-		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
-		Input.get_action_strength("move_backward") - Input.get_action_strength("move_forward")
+		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
+		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 	)
-	if input_dir.length() < 0.1:
-		input_dir = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	input_dir += move_vector
 	input_dir = input_dir.limit_length(1.0)
-	var forward := Vector3(sin(yaw), 0, cos(yaw))
+	var forward := Vector3(-sin(yaw), 0, -cos(yaw))
 	var right := Vector3(forward.z, 0, -forward.x)
 	var direction := (right * input_dir.x + forward * input_dir.y).normalized()
 	var speed := MOVE_SPEED * (1.55 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
