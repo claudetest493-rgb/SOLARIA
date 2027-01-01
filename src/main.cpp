@@ -121,13 +121,14 @@ int main() {
         ClearBackground(sky);
         BeginMode3D(camera);
         DrawPlane({0,-0.20f,0},{240,240},Color{91,177,99,255});
-        for(int z=-15;z<15;++z) for(int x=-15;x<15;++x) {
-            float px=x*5.0f,pz=z*5.0f,h=groundHeight(px,pz);
+        // Larger terrain patches reduce draw calls for mobile GPUs.
+        for(int z=-8;z<8;++z) for(int x=-8;x<8;++x) {
+            float px=x*10.0f,pz=z*10.0f,h=groundHeight(px,pz);
             Color turf=((x+z)&1)?Color{103,187,103,255}:Color{92,177,99,255};
-            DrawCube({px,h-0.12f,pz},5.0f,0.35f,5.0f,turf);
-            if((x*13+z*7)%19==0) {
-                DrawSphere({px+1.0f,h+0.12f,pz-0.8f},0.18f,Color{255,211,104,255});
-                DrawSphere({px+1.2f,h+0.12f,pz-0.8f},0.10f,Color{255,129,170,255});
+            DrawCube({px,h-0.12f,pz},10.0f,0.35f,10.0f,turf);
+            if((x*13+z*7)%7==0) {
+                DrawSphere({px+2.0f,h+0.12f,pz-1.6f},0.18f,Color{255,211,104,255});
+                DrawSphere({px+2.2f,h+0.12f,pz-1.6f},0.10f,Color{255,129,170,255});
             }
         }
         for(int i=0;i<18;++i) {
