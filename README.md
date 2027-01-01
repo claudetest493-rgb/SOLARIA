@@ -1,12 +1,13 @@
 # SOLARIA — The Lost Colors
 
-A colorful third-person 3D cartoon adventure built in C++.
+A colorful third-person 3D cartoon adventure written in C++17.
 
-## Current playable foundation
+## Playable foundation
 - Third-person follow camera and keyboard movement.
-- Stylized meadow, rolling terrain, trees, distant hills and collectible crystals.
-- 60 FPS target and a simple exploration HUD.
-- Windows build workflow through GitHub Actions.
+- Large stylized meadow with rolling color variation, flowers, forest trees, distant hills and floating islands.
+- Daylight cycle, collectible glowing crystals, wandering magical wisps and a magic pulse to free them.
+- Exploration HUD and a 60 FPS target.
+- Windows release build is automated with GitHub Actions.
 
 ## Build on Windows
 Install CMake and a C++ compiler, then run:
@@ -16,10 +17,12 @@ cmake -S . -B build
 cmake --build build --config Release
 ```
 
-The project downloads raylib 5.5 at configure time. The game itself is C++ and uses raylib as a lightweight graphics/input/audio library, not a full game editor/engine.
+CMake downloads raylib 5.5 during configuration. Raylib is a lightweight graphics, input and audio library; this project does not use Unity or Unreal.
 
 ## Controls
-WASD or arrow keys to move. Walk close to glowing crystals to collect them.
+- WASD / arrow keys: move.
+- Space / left mouse click: magic pulse.
+- Walk close to crystals to collect them; approach wisps and use the pulse to free them.
 
-## Status
-Early playable foundation. Android packaging, touch controls, richer characters, animation, sound, quests, save data and expanded environments are not yet implemented.
+## Current development status
+The Windows CMake build has succeeded in GitHub Actions. The game is still an early playable prototype, not a finished commercial-scale open world. Android packaging, touch controls, full character animation, sound design, quests, save data, and additional regions remain to be implemented and tested.
