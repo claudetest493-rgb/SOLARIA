@@ -15,11 +15,12 @@ static float groundHeight(float x,float z) {
 static Vector3 groundPoint(float x,float z,float y=0.0f) {
     return {x,groundHeight(x,z)+y,z};
 }
-static void drawTree(const Tree& t) {
+static void drawTree(const Tree& t,float time) {
+    float sway=sinf(time*1.35f+t.p.x*0.17f+t.p.z*0.11f)*0.09f*t.s;
     DrawCylinder({t.p.x,t.p.y+0.9f*t.s,t.p.z},0.22f*t.s,0.30f*t.s,1.8f*t.s,8,Color{128,79,48,255});
-    DrawSphere({t.p.x,t.p.y+2.15f*t.s,t.p.z},1.05f*t.s,Color{41,145,83,255});
-    DrawSphere({t.p.x-0.42f*t.s,t.p.y+2.35f*t.s,t.p.z+0.12f*t.s},0.62f*t.s,Color{75,183,104,255});
-    DrawSphere({t.p.x+0.42f*t.s,t.p.y+2.30f*t.s,t.p.z-0.10f*t.s},0.58f*t.s,Color{54,164,91,255});
+    DrawSphere({t.p.x+sway,t.p.y+2.15f*t.s,t.p.z},1.05f*t.s,Color{41,145,83,255});
+    DrawSphere({t.p.x-0.42f*t.s+sway,t.p.y+2.35f*t.s,t.p.z+0.12f*t.s},0.62f*t.s,Color{75,183,104,255});
+    DrawSphere({t.p.x+0.42f*t.s+sway,t.p.y+2.30f*t.s,t.p.z-0.10f*t.s},0.58f*t.s,Color{54,164,91,255});
 }
 int main() {
     SetConfigFlags(FLAG_MSAA_4X_HINT|FLAG_WINDOW_RESIZABLE);
@@ -122,7 +123,7 @@ int main() {
         // The old meadow gate only opens after every crystal and wisp is restored.
         bool meadowRestored=(collected==(int)crystals.size() && wispsFreed==(int)wisps.size());
         if(meadowRestored && Vector3Distance(player,{0,groundHeight(0,-20.0f)+0.8f,-20.0f})<2.6f) ending=true;
-        if(IsKeyPressed(KEY_SPACE)||IsMouseButtonPressed(MOUSE_BUTTON_LEFT)||touchMagicPressed) {
+        if(!paused && (IsKeyPressed(KEY_SPACE)||IsMouseButtonPressed(MOUSE_BUTTON_LEFT)||touchMagicPressed)) {
             attackFlash=1.0f;
             for(auto &w:wisps) if(w.awake && Vector3Distance(player,w.p)<3.2f) {
                 w.awake=false; ++wispsFreed; questToast=2.2f; saveProgress();
@@ -179,7 +180,27 @@ int main() {
         DrawSphereWires(gate,1.55f,12,16,Color{133,207,244,210});
         DrawSphere({gate.x,gate.y+0.15f,gate.z},0.38f,meadowRestored?Color{255,229,128,255}:Color{91,110,135,255});
         if(meadowRestored) DrawSphereWires(gate,1.9f,12,16,Fade(Color{255,225,130,255},0.65f));
-        for(const auto&t:trees) drawTree(t);
+        for(const auto&t:trees) drawTree(t,(float)GetTime());
+        // Soft drifting clouds and butterflies bring motion to the meadow.
+        float ambientTime=(float)GetTime();
+        for(int i=0;i<6;++i) {
+            float cx=fmodf(i*25.0f+ambientTime*1.15f,150.0f)-75.0f;
+            float cz=-42.0f+(i%3)*24.0f;
+            float cy=18.0f+sinf(ambientTime*0.45f+i)*0.7f;
+            DrawSphere({cx,cy,cz},3.0f,Color{231,244,249,225});
+            DrawSphere({cx+2.1f,cy+0.5f,cz},2.2f,Color{238,248,251,225});
+            DrawSphere({cx-2.0f,cy+0.25f,cz+0.3f},2.0f,Color{238,248,251,225});
+        }
+        for(int i=0;i<12;++i) {
+            float phase=ambientTime*1.35f+i*1.7f;
+            float bx=sinf(phase*0.72f+i)*18.0f+(i%4)*7.0f-10.0f;
+            float bz=cosf(phase*0.58f+i*0.4f)*17.0f+(i%3)*6.0f-8.0f;
+            float by=groundHeight(bx,bz)+1.2f+sinf(phase*2.1f)*0.28f;
+            Color wing=(i%2)?Color{255,190,117,245}:Color{255,151,190,245};
+            DrawSphere({bx,by,bz},0.07f,Color{65,54,73,255});
+            DrawSphere({bx-0.12f,by+0.035f,bz},0.12f,wing);
+            DrawSphere({bx+0.12f,by+0.035f,bz},0.12f,wing);
+        }
         // Small meadow details make the forest floor feel less empty.
         for(int i=0;i<54;++i) {
             float x=fmodf(i*13.71f,112.0f)-56.0f;
@@ -197,6 +218,7 @@ int main() {
         // A clear little pond near the starting meadow.
         DrawCylinder({-4.0f,groundHeight(-4.0f,10.0f)-0.12f,10.0f},5.0f,5.0f,0.10f,32,Color{72,171,207,220});
         DrawCylinderWires({-4.0f,groundHeight(-4.0f,10.0f)-0.05f,10.0f},5.0f,5.0f,0.10f,32,Color{177,233,240,255});
+        DrawCircle3D({-4.0f,groundHeight(-4.0f,10.0f)+0.015f,10.0f},2.1f+0.12f*sinf(ambientTime*1.8f),{1,0,0},90.0f,Fade(Color{208,246,249,255},0.55f));
         for(const auto&c:crystals) if(!c.taken) {
             DrawCube({c.p.x,c.p.y,c.p.z},0.62f,1.05f,0.62f,Color{95,229,255,255});
             DrawCubeWires({c.p.x,c.p.y,c.p.z},0.72f,1.15f,0.72f,Color{221,252,255,255});
