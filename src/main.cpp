@@ -2,103 +2,153 @@
 #include "raymath.h"
 #include <cmath>
 #include <vector>
-#include <string>
+#include <algorithm>
 
 struct Tree { Vector3 p; float s; };
 struct Crystal { Vector3 p; bool taken=false; };
+struct Wisp { Vector3 p; float phase; bool awake=true; };
 
-static float groundHeight(float x, float z) {
-    return 0.22f*sinf(x*0.12f)*cosf(z*0.10f) + 0.10f*sinf(z*0.22f);
+static float groundHeight(float x,float z) {
+    return 0.22f*sinf(x*0.12f)*cosf(z*0.10f)+0.10f*sinf(z*0.22f);
 }
-
+static Vector3 groundPoint(float x,float z,float y=0.0f) {
+    return {x,groundHeight(x,z)+y,z};
+}
+static void drawTree(const Tree& t) {
+    DrawCylinder({t.p.x,t.p.y+0.9f*t.s,t.p.z},0.22f*t.s,0.30f*t.s,1.8f*t.s,8,Color{128,79,48,255});
+    DrawSphere({t.p.x,t.p.y+2.15f*t.s,t.p.z},1.05f*t.s,Color{41,145,83,255});
+    DrawSphere({t.p.x-0.42f*t.s,t.p.y+2.35f*t.s,t.p.z+0.12f*t.s},0.62f*t.s,Color{75,183,104,255});
+    DrawSphere({t.p.x+0.42f*t.s,t.p.y+2.30f*t.s,t.p.z-0.10f*t.s},0.58f*t.s,Color{54,164,91,255});
+}
 int main() {
-    SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
-    InitWindow(1280, 720, "SOLARIA - The Lost Colors");
+    SetConfigFlags(FLAG_MSAA_4X_HINT|FLAG_WINDOW_RESIZABLE);
+    InitWindow(1280,720,"SOLARIA - The Lost Colors");
     SetTargetFPS(60);
     Camera3D camera{};
-    camera.position = {0.0f, 5.0f, 9.0f};
-    camera.target = {0.0f, 1.2f, 0.0f};
-    camera.up = {0.0f, 1.0f, 0.0f};
-    camera.fovy = 55.0f;
-    camera.projection = CAMERA_PERSPECTIVE;
+    camera.position={0,5,9}; camera.target={0,1,0}; camera.up={0,1,0};
+    camera.fovy=55; camera.projection=CAMERA_PERSPECTIVE;
 
-    Vector3 player = {0, 0.9f, 0};
-    float yaw = 0.0f;
-    int collected = 0;
+    Vector3 player={0,groundHeight(0,0)+0.9f,0};
+    float yaw=0,worldClock=0,attackFlash=0,questToast=0;
+    int collected=0, wispsFreed=0;
     std::vector<Tree> trees;
-    for (int z=-8; z<=8; ++z) for (int x=-9; x<=9; ++x) {
-        if ((x*x + z*z < 12) || ((x*17+z*31)%5==0)) continue;
-        float px=x*3.2f, pz=z*3.2f;
-        trees.push_back({{px,groundHeight(px,pz),pz}, 0.8f+float((x*x+z*z)%5)*0.09f});
+    for(int z=-10;z<=10;++z) for(int x=-11;x<=11;++x) {
+        if(x*x+z*z<15 || ((x*17+z*31)%4!=0)) continue;
+        float px=x*3.0f,pz=z*3.0f;
+        trees.push_back({groundPoint(px,pz),0.78f+float((x*x+z*z)%5)*0.09f});
     }
-    std::vector<Crystal> crystals = {
-        {{4,0,2}}, {{-5,0,-3}}, {{8,0,-8}}, {{-9,0,7}}, {{1,0,-12}}, {{13,0,5}}
+    std::vector<Crystal> crystals={
+        {{4,0,2}},{{-5,0,-3}},{{8,0,-8}},{{-9,0,7}},{{1,0,-12}},{{13,0,5}},{{-14,0,-8}},{{16,0,14}}
+    };
+    std::vector<Wisp> wisps={
+        {groundPoint(7,4,0.85f),0.0f,true},
+        {groundPoint(-10,-6,0.85f),2.0f,true},
+        {groundPoint(14,-12,0.85f),4.0f,true},
+        {groundPoint(-16,12,0.85f),1.0f,true}
     };
 
-    while (!WindowShouldClose()) {
+    while(!WindowShouldClose()) {
         float dt=GetFrameTime();
+        worldClock+=dt*0.035f;
+        attackFlash=std::max(0.0f,attackFlash-dt*2.8f);
+        questToast=std::max(0.0f,questToast-dt);
         Vector3 move={0,0,0};
-        if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP)) move.z-=1;
-        if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN)) move.z+=1;
-        if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) move.x-=1;
-        if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) move.x+=1;
-        if (Vector3Length(move)>0) {
+        if(IsKeyDown(KEY_W)||IsKeyDown(KEY_UP)) move.z-=1;
+        if(IsKeyDown(KEY_S)||IsKeyDown(KEY_DOWN)) move.z+=1;
+        if(IsKeyDown(KEY_A)||IsKeyDown(KEY_LEFT)) move.x-=1;
+        if(IsKeyDown(KEY_D)||IsKeyDown(KEY_RIGHT)) move.x+=1;
+        if(Vector3Length(move)>0.01f) {
             move=Vector3Normalize(move);
-            player.x += move.x*5.0f*dt;
-            player.z += move.z*5.0f*dt;
+            player.x+=move.x*5.2f*dt; player.z+=move.z*5.2f*dt;
             yaw=atan2f(move.x,move.z);
         }
         player.y=groundHeight(player.x,player.z)+0.9f;
-        camera.target=Vector3Lerp(camera.target,{player.x,player.y+0.2f,player.z},0.08f);
-        camera.position=Vector3Lerp(camera.position,{player.x-sinf(yaw)*8.0f,player.y+4.4f,player.z-cosf(yaw)*8.0f},0.06f);
-
-        for (auto &c: crystals) {
-            c.p.y=groundHeight(c.p.x,c.p.z)+1.0f;
-            if (!c.taken && Vector3Distance(player,c.p)<1.45f) { c.taken=true; ++collected; }
+        if(IsKeyPressed(KEY_SPACE)||IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            attackFlash=1.0f;
+            for(auto &w:wisps) if(w.awake && Vector3Distance(player,w.p)<3.2f) {
+                w.awake=false; ++wispsFreed; questToast=2.2f;
+            }
         }
+        for(auto &c:crystals) {
+            c.p.y=groundHeight(c.p.x,c.p.z)+0.95f;
+            if(!c.taken && Vector3Distance(player,c.p)<1.5f) {
+                c.taken=true; ++collected; questToast=1.8f;
+            }
+        }
+        for(auto &w:wisps) {
+            w.p.y=groundHeight(w.p.x,w.p.z)+0.9f+sinf((float)GetTime()*2.2f+w.phase)*0.22f;
+            float d=Vector3Distance(player,w.p);
+            if(w.awake && d<7.0f && d>1.8f) {
+                Vector3 dir=Vector3Normalize({player.x-w.p.x,0,player.z-w.p.z});
+                w.p.x+=dir.x*0.65f*dt; w.p.z+=dir.z*0.65f*dt;
+            }
+        }
+        Vector3 target={player.x,player.y+0.25f,player.z};
+        camera.target=Vector3Lerp(camera.target,target,0.09f);
+        camera.position=Vector3Lerp(camera.position,{player.x-sinf(yaw)*8.2f,player.y+4.5f,player.z-cosf(yaw)*8.2f},0.07f);
 
+        float daylight=0.58f+0.35f*sinf(worldClock);
+        Color sky={ (unsigned char)(75+80*daylight),(unsigned char)(112+95*daylight),(unsigned char)(155+90*daylight),255 };
         BeginDrawing();
-        ClearBackground(Color{115,190,245,255});
+        ClearBackground(sky);
         BeginMode3D(camera);
-        DrawPlane({0,-0.18f,0},{220,220},Color{83,174,104,255});
-        // Rolling, colorful meadow tiles add readable stylized terrain depth.
-        for (int z=-12; z<12; ++z) for (int x=-12; x<12; ++x) {
-            float px=x*5.0f, pz=z*5.0f;
-            float h=groundHeight(px,pz);
-            Color c=((x+z)&1)?Color{105,190,105,255}:Color{94,180,99,255};
-            DrawCube({px,h-0.12f,pz},5.0f,0.35f,5.0f,c);
+        DrawPlane({0,-0.20f,0},{240,240},Color{91,177,99,255});
+        for(int z=-15;z<15;++z) for(int x=-15;x<15;++x) {
+            float px=x*5.0f,pz=z*5.0f,h=groundHeight(px,pz);
+            Color turf=((x+z)&1)?Color{103,187,103,255}:Color{92,177,99,255};
+            DrawCube({px,h-0.12f,pz},5.0f,0.35f,5.0f,turf);
+            if((x*13+z*7)%19==0) {
+                DrawSphere({px+1.0f,h+0.12f,pz-0.8f},0.18f,Color{255,211,104,255});
+                DrawSphere({px+1.2f,h+0.12f,pz-0.8f},0.10f,Color{255,129,170,255});
+            }
         }
-        // Distant candy-colored hills.
-        for (int i=0;i<16;++i) {
-            float a=(float)i*PI/8.0f;
-            Vector3 p={sinf(a)*48.0f,2.5f,cosf(a)*48.0f};
-            DrawSphere(p,7.0f,Color{91,157,190,255});
+        for(int i=0;i<18;++i) {
+            float a=i*PI/9.0f;
+            DrawSphere({sinf(a)*52.0f,2.8f,cosf(a)*52.0f},7.5f,Color{91,157,190,255});
         }
-        for (const auto &t:trees) {
-            Vector3 p=t.p;
-            DrawCylinder({p.x,p.y+1.0f,p.z},0.24f*t.s,0.32f*t.s,2.0f*t.s,8,Color{119,76,48,255});
-            DrawSphere({p.x,p.y+2.55f*t.s,p.z},1.18f*t.s,Color{45,151,91,255});
-            DrawSphere({p.x-0.48f*t.s,p.y+2.75f*t.s,p.z+0.15f*t.s},0.66f*t.s,Color{72,184,105,255});
+        // Floating islands and a distant village silhouette.
+        for(int i=0;i<3;++i) {
+            float x=-22.0f+i*22.0f,z=-28.0f-i*2.0f;
+            DrawCube({x,12.0f,z},9,2.0f,8,Color{119,151,111,255});
+            DrawSphere({x,14.2f,z},3.0f,Color{76,171,111,255});
+            DrawCylinder({x,7.0f,z},0.8f,0.08f,8.0f,8,Color{119,151,111,255});
         }
-        for (const auto &c: crystals) if(!c.taken) {
-            DrawCube(c.p,0.72f,1.2f,0.72f,Color{105,238,255,255});
-            DrawSphere({c.p.x,c.p.y+0.9f,c.p.z},0.42f,Color{178,250,255,110});
+        for(const auto&t:trees) drawTree(t);
+        for(const auto&c:crystals) if(!c.taken) {
+            DrawCube({c.p.x,c.p.y,c.p.z},0.62f,1.05f,0.62f,Color{95,229,255,255});
+            DrawCubeWires({c.p.x,c.p.y,c.p.z},0.72f,1.15f,0.72f,Color{221,252,255,255});
+            DrawSphere({c.p.x,c.p.y+0.7f,c.p.z},0.36f,Fade(Color{155,245,255,255},0.35f));
         }
-        // Hero: bright explorer with a readable silhouette.
-        DrawCylinder({player.x,player.y-0.48f,player.z},0.42f,0.34f,0.95f,10,Color{245,133,66,255});
-        DrawSphere({player.x,player.y+0.28f,player.z},0.38f,Color{255,207,151,255});
-        DrawSphere({player.x,player.y+0.36f,player.z+0.28f},0.10f,Color{40,54,73,255});
+        for(const auto&w:wisps) if(w.awake) {
+            DrawSphere(w.p,0.48f,Color{185,133,255,255});
+            DrawSphere({w.p.x,w.p.y+0.15f,w.p.z+0.36f},0.12f,WHITE);
+            DrawSphere({w.p.x,w.p.y+0.15f,w.p.z+0.45f},0.055f,Color{45,52,83,255});
+            DrawSphereWires(w.p,0.62f,8,8,Fade(Color{226,204,255,255},0.65f));
+        }
+        // Little hero and a brief magical swing arc.
+        DrawCylinder({player.x,player.y-0.48f,player.z},0.40f,0.34f,0.95f,10,Color{244,126,61,255});
+        DrawSphere({player.x,player.y+0.28f,player.z},0.37f,Color{255,207,151,255});
         DrawSphere({player.x-0.13f,player.y+0.36f,player.z+0.28f},0.07f,Color{40,54,73,255});
-        DrawCube({player.x,player.y+0.86f,player.z},0.20f,0.16f,0.18f,Color{255,221,104,255});
+        DrawSphere({player.x+0.13f,player.y+0.36f,player.z+0.28f},0.07f,Color{40,54,73,255});
+        DrawCube({player.x,player.y+0.82f,player.z},0.20f,0.16f,0.18f,Color{255,221,104,255});
+        if(attackFlash>0) {
+            Vector3 arc={player.x+sinf(yaw)*1.25f,player.y+0.35f,player.z+cosf(yaw)*1.25f};
+            DrawSphereWires(arc,1.15f,12,12,Fade(Color{255,238,135,255},attackFlash));
+        }
         EndMode3D();
 
-        DrawRectangle(18,18,310,94,Fade(Color{20,38,55,255},0.82f));
-        DrawText("SOLARIA",34,28,28,Color{255,224,125,255});
-        DrawText("THE LOST COLORS",36,61,14,RAYWHITE);
-        DrawText(TextFormat("CRYSTALS  %02i / %02i",collected,(int)crystals.size()),36,83,16,Color{145,239,255,255});
-        DrawRectangle(18,GetScreenHeight()-58,GetScreenWidth()-36,40,Fade(Color{20,38,55,255},0.78f));
-        DrawText("WASD / ARROWS  -  EXPLORE THE MEADOW  -  COLLECT THE GLOWING CRYSTALS",32,GetScreenHeight()-47,16,RAYWHITE);
-        DrawText("A new world is waking...",GetScreenWidth()-250,28,18,WHITE);
+        DrawRectangle(16,16,320,104,Fade(Color{20,38,55,255},0.84f));
+        DrawText("SOLARIA",32,25,29,Color{255,224,125,255});
+        DrawText("THE LOST COLORS",34,59,14,RAYWHITE);
+        DrawText(TextFormat("CRYSTALS  %02i/%02i",collected,(int)crystals.size()),34,82,16,Color{145,239,255,255});
+        DrawText(TextFormat("WISPS FREED  %i/4",wispsFreed),184,82,15,Color{222,190,255,255});
+        if(questToast>0) {
+            DrawRectangle(GetScreenWidth()/2-190,24,380,42,Fade(Color{30,47,67,255},0.88f));
+            DrawText("A LITTLE MORE COLOR RETURNS!",GetScreenWidth()/2-165,36,18,Color{255,231,151,255});
+        }
+        DrawRectangle(16,GetScreenHeight()-58,GetScreenWidth()-32,42,Fade(Color{20,38,55,255},0.82f));
+        DrawText("WASD / ARROWS: MOVE     SPACE / CLICK: MAGIC PULSE     FIND CRYSTALS & FREE THE WISPS",28,GetScreenHeight()-45,15,RAYWHITE);
+        DrawText("DAYLIGHT",GetScreenWidth()-115,28,14,WHITE);
         EndDrawing();
     }
     CloseWindow();
