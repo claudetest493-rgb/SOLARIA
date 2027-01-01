@@ -1,0 +1,23 @@
+name: SOLARIA Windows Build
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lukka/get-cmake@latest
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Package
+        run: Compress-Archive -Path build/Release/SOLARIA.exe -DestinationPath SOLARIA-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SOLARIA-Windows-x64
+          path: SOLARIA-Windows-x64.zip
