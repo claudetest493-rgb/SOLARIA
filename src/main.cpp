@@ -32,7 +32,7 @@ int main() {
     Vector3 player={0,groundHeight(0,0)+0.9f,0};
     float yaw=0,cameraAngle=0,cameraDistance=8.2f,worldClock=0,attackFlash=0,questToast=0,walkPhase=0;
     int collected=0, wispsFreed=0;
-    bool ending=false;
+    bool ending=false,paused=false;
     std::vector<int> previousTouchIds;
     std::vector<Tree> trees;
     for(int z=-9;z<=9;++z) for(int x=-9;x<=9;++x) {
@@ -71,7 +71,8 @@ int main() {
     };
 
     while(!WindowShouldClose()) {
-        float dt=GetFrameTime();
+        if(IsKeyPressed(KEY_ESCAPE)) paused=!paused;
+        float dt=paused?0.0f:GetFrameTime();
         worldClock+=dt*0.035f;
         attackFlash=std::max(0.0f,attackFlash-dt*2.8f);
         questToast=std::max(0.0f,questToast-dt);
@@ -247,6 +248,11 @@ int main() {
             DrawRectangle(0,0,GetScreenWidth(),GetScreenHeight(),Fade(Color{16,31,48,255},0.72f));
             DrawText("THE MEADOW REMEMBERS",GetScreenWidth()/2-250,GetScreenHeight()/2-40,34,Color{255,226,139,255});
             DrawText("YOU BROUGHT THE COLORS HOME",GetScreenWidth()/2-210,GetScreenHeight()/2+12,20,RAYWHITE);
+        }
+        if(paused) {
+            DrawRectangle(0,0,GetScreenWidth(),GetScreenHeight(),Fade(Color{13,25,43,255},0.78f));
+            DrawText("PAUSED",GetScreenWidth()/2-92,GetScreenHeight()/2-42,42,Color{255,226,142,255});
+            DrawText("PRESS ESC TO CONTINUE",GetScreenWidth()/2-142,GetScreenHeight()/2+14,20,RAYWHITE);
         }
         DrawText("DAYLIGHT",GetScreenWidth()-115,28,14,WHITE);
         EndDrawing();
