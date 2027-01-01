@@ -523,10 +523,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				look_touch = -1
 
 	if event is InputEventScreenDrag and event.index == move_touch:
-		var drag := (event.position - move_origin) / 78.0
+		var drag: Vector2 = (event.position - move_origin) / 78.0
 		move_vector = Vector2(drag.x, -drag.y).limit_length(1.0)
 	if event is InputEventScreenDrag and event.index == look_touch:
-		var drag_look := event.position - last_touch
+		var drag_look: Vector2 = event.position - last_touch
 		yaw -= drag_look.x * LOOK_SENSITIVITY
 		pitch = clampf(pitch - drag_look.y * LOOK_SENSITIVITY, -0.65, 0.18)
 		last_touch = event.position
@@ -556,7 +556,7 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y -= 22.0 * delta
 	else:
 		player.velocity.y = 0.0
-	if player.is_on_floor() and (jump_requested or Input.is_key_just_pressed(KEY_SPACE)):
+	if player.is_on_floor() and (jump_requested or Input.is_key_pressed(KEY_SPACE)):
 		player.velocity.y = 8.2
 	jump_requested = false
 	player.move_and_slide()
