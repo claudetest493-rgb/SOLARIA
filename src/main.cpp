@@ -81,7 +81,7 @@ int main() {
             DrawSphere({p.x-0.48f*t.s,p.y+2.75f*t.s,p.z+0.15f*t.s},0.66f*t.s,Color{72,184,105,255});
         }
         for (const auto &c: crystals) if(!c.taken) {
-            DrawModel(LoadModelFromMesh(GenMeshCube(0.72f,1.2f,0.72f)), c.p, 1.0f, Color{105,238,255,255});
+            DrawCube(c.p,0.72f,1.2f,0.72f,Color{105,238,255,255});
             DrawSphere({c.p.x,c.p.y+0.9f,c.p.z},0.42f,Color{178,250,255,110});
         }
         // Hero: bright explorer with a readable silhouette.
