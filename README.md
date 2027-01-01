@@ -1,18 +1,21 @@
 # SOLARIA — Godot 4
 
-This repository has been restarted as a Godot 4 project. The previous Raylib/C++ prototype has been removed from the current main-branch tree; its Git history remains available.
+A mobile-first, third-person 3D exploration prototype built with Godot 4 and GDScript.
 
-## Open on Android
-1. Install the official Godot Editor Android app from https://godotengine.org/download/android/.
-2. Download this repository as a ZIP or clone it using a Git client.
-3. Import the folder containing `project.godot`.
-4. Open `scenes/main.tscn` and run the project.
+## Open the project on Android
+1. Install the official Godot Editor Android app: https://godotengine.org/download/android/
+2. Download this repository as a ZIP and extract it.
+3. In Godot Editor, import the folder containing `project.godot`.
+4. Run `scenes/main.tscn`.
 
-## Current prototype
-- Procedural stylized meadow, lake, trees, rocks, crystals, wisps, and an ancient gate.
-- Third-person player and camera.
-- Keyboard input and initial touch-oriented UI hooks.
-- Godot 4, GDScript, Mobile/Compatibility renderer.
+## Current gameplay
+- Third-person explorer with keyboard and touch movement.
+- Drag on the right half of the screen to rotate the camera; drag on the left to move.
+- Collect 12 glowing sky crystals.
+- Free six wandering light spirits using the magic pulse button (E on desktop).
+- Activate the ancient gate by collecting at least six crystals and freeing three spirits.
+- Local progress save in `user://solaria_save.cfg`.
+- Stylized meadow, lake, forest, flower patches, rocks, gate, glow effects and animated character limbs.
 
-## Important
-This is the clean Godot starting point, not a finished game or verified APK. The next development passes should add proper character/creature models and animations, polished mobile controls, sound, quests, save data, and Android export configuration.
+## Rendering
+Uses Godot 4 Compatibility renderer for broad mobile GPU support. This is a playable prototype foundation, not a finished commercial game. Real device testing and Android export signing are still required.
