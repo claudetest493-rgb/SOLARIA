@@ -50,7 +50,7 @@ static LRESULT CALLBACK WindowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         if(wp=='A'||wp==VK_LEFT)world.movePlayer(0,-1,.12f);
         if(wp=='D'||wp==VK_RIGHT)world.movePlayer(0,1,.12f);
         InvalidateRect(hwnd,nullptr,FALSE);return 0;
-    case WM_DESTROY:PostQuitMessage(0);return 0;
+    case WM_TIMER: world.update(0.016f); InvalidateRect(hwnd,nullptr,FALSE); return 0;\n    case WM_DESTROY: KillTimer(hwnd,1); PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
@@ -59,7 +59,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show){
     WNDCLASSW wc{};wc.lpfnWndProc=WindowProc;wc.hInstance=instance;wc.lpszClassName=CLASS_NAME;wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
     RegisterClassW(&wc);
     HWND hwnd=CreateWindowExW(0,CLASS_NAME,L"SOLARIA ENGINELESS - The Meadow",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1100,700,nullptr,nullptr,instance,nullptr);
-    if(!hwnd)return 1;ShowWindow(hwnd,show);
+    if(!hwnd)return 1; SetTimer(hwnd,1,16,nullptr); ShowWindow(hwnd,show);
     MSG msg{};while(GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}
     return (int)msg.wParam;
 }
