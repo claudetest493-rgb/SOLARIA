@@ -57,6 +57,20 @@ int main() {
         if(IsKeyDown(KEY_S)||IsKeyDown(KEY_DOWN)) move.z+=1;
         if(IsKeyDown(KEY_A)||IsKeyDown(KEY_LEFT)) move.x-=1;
         if(IsKeyDown(KEY_D)||IsKeyDown(KEY_RIGHT)) move.x+=1;
+        // Android virtual joystick: hold and drag in the lower-left area.
+        for(int touch=0; touch<GetTouchPointCount(); ++touch) {
+            Vector2 finger=GetTouchPosition(touch);
+            if(finger.x<GetScreenWidth()*0.48f && finger.y>GetScreenHeight()*0.42f) {
+                Vector2 stick={GetScreenWidth()*0.16f,GetScreenHeight()*0.78f};
+                Vector2 delta=Vector2Subtract(finger,stick);
+                float length=Vector2Length(delta);
+                if(length>18.0f) {
+                    float strength=std::min(1.0f,(length-18.0f)/75.0f);
+                    move.x+=(delta.x/length)*strength;
+                    move.z+=(delta.y/length)*strength;
+                }
+            }
+        }
         if(Vector3Length(move)>0.01f) {
             move=Vector3Normalize(move);
             player.x+=move.x*5.2f*dt; player.z+=move.z*5.2f*dt;
@@ -148,6 +162,12 @@ int main() {
         }
         DrawRectangle(16,GetScreenHeight()-58,GetScreenWidth()-32,42,Fade(Color{20,38,55,255},0.82f));
         DrawText("WASD / ARROWS: MOVE     SPACE / CLICK: MAGIC PULSE     FIND CRYSTALS & FREE THE WISPS",28,GetScreenHeight()-45,15,RAYWHITE);
+        // Touch hints are also useful when the same build runs on Android.
+        DrawCircle(GetScreenWidth()*0.16f,GetScreenHeight()*0.78f,58,Fade(Color{31,55,79,255},0.42f));
+        DrawCircleLines((int)(GetScreenWidth()*0.16f),(int)(GetScreenHeight()*0.78f),58,Fade(RAYWHITE,0.55f));
+        DrawCircle(GetScreenWidth()*0.86f,GetScreenHeight()*0.80f,43,Fade(Color{255,196,89,255},0.50f));
+        DrawCircleLines((int)(GetScreenWidth()*0.86f),(int)(GetScreenHeight()*0.80f),43,Fade(WHITE,0.75f));
+        DrawText("MAGIC",GetScreenWidth()*0.86f-27,GetScreenHeight()*0.80f-7,15,WHITE);
         DrawText("DAYLIGHT",GetScreenWidth()-115,28,14,WHITE);
         EndDrawing();
     }
