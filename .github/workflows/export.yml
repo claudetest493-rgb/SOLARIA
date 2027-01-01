@@ -20,39 +20,6 @@ permissions:
 jobs:
   windows:
     name: Export Windows x86_64
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Download Godot 4.3
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_win64.exe.zip" -OutFile godot.zip
-          Expand-Archive godot.zip -DestinationPath godot
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -OutFile templates.tpz
-          Expand-Archive templates.tpz -DestinationPath templates
-          New-Item -ItemType Directory -Force "$env:APPDATA\Godot\export_templates\4.3.stable" | Out-Null
-          Copy-Item "templates\templates\*" "$env:APPDATA\Godot\export_templates\4.3.stable" -Recurse -Force
-      - name: Import project and export EXE
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force build | Out-Null
-          & "godot\Godot_v4.3-stable_win64.exe" --headless --path . --editor --quit
-          & "godot\Godot_v4.3-stable_win64.exe" --headless --path . --export-release "Windows Desktop" build/SOLARIA.exe
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path -LiteralPath "build\SOLARIA.exe" -PathType Leaf)) { throw "Windows export did not produce a regular SOLARIA.exe file" }
-          $gameExe = Get-Item -LiteralPath "build\SOLARIA.exe"
-          Write-Host "EXPORTED GAME: $($gameExe.FullName) ($($gameExe.Length) bytes)"
-          Copy-Item -LiteralPath $gameExe.FullName -Destination "SOLARIA.exe" -Force
-          Get-Item -LiteralPath "SOLARIA.exe" | Format-List FullName,Length
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SOLARIA-Windows-x86_64
-          path: SOLARIA.exe
-          if-no-files-found: error
-          retention-days: 14
-
-  windows:
-    name: Export Windows x86_64
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
