@@ -23,7 +23,7 @@ GitHub Actions workflow **SOLARIA Godot exports** attempts to produce:
 - Windows x86_64 EXE
 
 Run it from the Actions tab with **Run workflow**, or push a project change to `main`.
-Artifacts are temporary build outputs and expire after 14 days. Android signing currently uses the debug export configuration; a Play Store release needs a private release keystore and signing setup.
+Artifacts are temporary build outputs and expire after 14 days. The Windows artifact is packaged as a ZIP containing `SOLARIA.exe`; the Android artifact is `SOLARIA.apk`. Android signing currently uses the debug export configuration; a Play Store release needs a private release keystore and signing setup.
 
 ## Important
 This is a playable-prototype codebase, not a finished commercial game. Builds must pass CI and then be installed and tested on real devices before claiming device compatibility.
